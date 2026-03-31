@@ -7,11 +7,22 @@
 
 import SwiftUI
 
-@available(iOS 15.0.0, *)
+@available(iOS 17.0.0, *)
 public struct SudokuView : View {
     public var body: some View {
         GeometryReader {
             geometry in
+            let gesture = SpatialTapGesture()
+                .onEnded {
+                    action in
+                    let dimensions = geometry.size.width
+                    let cellDimensions = (dimensions - 14 * self.borderWeight) / 9
+                    let location = action.location
+                    let row = self.getIndex(at: location.y, cellDimensions)
+                    let column = self.getIndex(at: location.x, cellDimensions)
+                    self.selection = (row, column)
+                }
+            
             Canvas {
                 context, size in
                 let dimensions = size.width
@@ -19,6 +30,7 @@ public struct SudokuView : View {
                 self.fillCells(context, dimensions, cellDimensions)
                 self.drawBorders(context, dimensions, cellDimensions)
             }
+            .gesture(gesture)
         }
         .aspectRatio(1, contentMode: .fit)
     }
@@ -135,6 +147,20 @@ public struct SudokuView : View {
         context.fill(path, with: self.fillSelection)
     }
     
+    private func getIndex(at position: CGFloat, _ cellDimensions: CGFloat) -> Int {
+        let max = 8
+        
+        for index in 0..<max {
+            let start = self.getStart(at: index + 1, cellDimensions)
+            
+            guard start <= position else {
+                return index
+            }
+        }
+        
+        return max
+    }
+    
     private func getStart(at index: Int, _ cellDimensions: CGFloat) -> CGFloat {
         var start = self.borderWeight
         
@@ -150,7 +176,7 @@ public struct SudokuView : View {
     }
 }
 
-@available(iOS 15.0.0, *)
+@available(iOS 17.0.0, *)
 #Preview {
     SudokuView(.constant((0, 0)))
 }
