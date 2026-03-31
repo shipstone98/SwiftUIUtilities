@@ -7,8 +7,12 @@ let package = Package(
     products: [
         .library(name: "SwiftUIUtilities", targets: ["SwiftUIUtilities"])
     ],
+    dependencies: [.package(name: "Sudoku", path: "../sudoku")],
     targets: [
-        .target(name: "SwiftUIUtilities"),
+        .target(
+            name: "SwiftUIUtilities",
+            dependencies: [.product(name: "Sudoku", package: "Sudoku")]
+        ),
         .testTarget(
             name: "SwiftUIUtilitiesTests",
             dependencies: ["SwiftUIUtilities"]
