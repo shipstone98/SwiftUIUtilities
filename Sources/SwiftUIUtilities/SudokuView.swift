@@ -5,10 +5,11 @@
 //  Created by Christopher Shipstone on 31/03/2026.
 //
 
+import Sudoku
 import SwiftUI
 
 @available(iOS 17.0.0, *)
-public struct SudokuView : View {
+public struct SudokuView<Sudoku> : View where Sudoku : SudokuPuzzle {
     public var body: some View {
         GeometryReader {
             geometry in
@@ -29,6 +30,7 @@ public struct SudokuView : View {
                 let cellDimensions = (dimensions - 14 * self.borderWeight) / 9
                 self.fillCells(context, dimensions, cellDimensions)
                 self.drawBorders(context, dimensions, cellDimensions)
+                self.writeCells(context, cellDimensions)
             }
             .gesture(gesture)
         }
@@ -43,7 +45,12 @@ public struct SudokuView : View {
     @Binding
     public var selection: (row: Int, column: Int)?
     
-    public init(_ selection: Binding<(row: Int, column: Int)?>) {
+    public let sudoku: Sudoku?
+    
+    public init(
+        _ sudoku: Sudoku?,
+        _ selection: Binding<(row: Int, column: Int)?>
+    ) {
         let fillSelection = Color(
             red: 150 / 255,
             green: 200 / 255,
@@ -61,6 +68,7 @@ public struct SudokuView : View {
         self.fillNeighbor = .color(fillNeighbor)
         self.fillSelection = .color(fillSelection)
         self._selection = selection
+        self.sudoku = sudoku
     }
     
     private func drawBorders(
@@ -174,9 +182,54 @@ public struct SudokuView : View {
         
         return start
     }
+    
+    private func writeCells(
+        _ context: GraphicsContext,
+        _ cellDimensions: CGFloat
+    ) {
+        guard let sudoku = self.sudoku else {
+            return
+        }
+        
+        let font = Font.system(size: cellDimensions * 0.8)
+        let delta = self.borderWeight + cellDimensions / 2
+        
+        for row in 0..<9 {
+            for column in 0..<9 {
+                let value = sudoku[row, column]
+                
+                if value > 0 {
+                    let value = String(value)
+                    let color: Color
+                    
+                    if sudoku.isReadOnly(row, column) {
+                        color = .black
+                    } else if sudoku.isCorrect(row, column) {
+                        color = .blue
+                    } else {
+                        color = .red
+                    }
+                    
+                    let text = Text(value)
+                        .font(font)
+                        .foregroundColor(color)
+                    
+                    let rowStart = self.getStart(at: row, cellDimensions)
+                    let columnStart = self.getStart(at: column, cellDimensions)
+                    
+                    let point = CGPoint(
+                        x: columnStart + delta,
+                        y: rowStart + delta
+                    )
+                    
+                    context.draw(text, at: point)
+                }
+            }
+        }
+    }
 }
 
 @available(iOS 17.0.0, *)
 #Preview {
-    SudokuView(.constant((0, 0)))
+    SudokuView<ArraySudokuPuzzle>(nil, .constant((0, 0)))
 }
