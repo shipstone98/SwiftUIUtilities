@@ -87,7 +87,7 @@ public struct SudokuView : View {
         
         let rowStart = self.getStart(at: row, cellDimensions)
         let rowEnd = self.getStart(at: row + 1, cellDimensions)
-        let columnStart = self.getStart(at: row, cellDimensions)
+        let columnStart = self.getStart(at: column, cellDimensions)
         let columnEnd = self.getStart(at: column + 1, cellDimensions)
         let blockRow = row - row % 3
         let blockColumn = column - column % 3
