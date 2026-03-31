@@ -16,6 +16,7 @@ public struct SudokuView : View {
                 context, size in
                 let dimensions = size.width
                 let cellDimensions = (dimensions - 14 * self.borderWeight) / 9
+                self.fillCells(context, dimensions, cellDimensions)
                 self.drawBorders(context, dimensions, cellDimensions)
             }
         }
@@ -24,10 +25,30 @@ public struct SudokuView : View {
     
     public let borderColor: GraphicsContext.Shading
     public let borderWeight: CGFloat
+    public let fillNeighbor: GraphicsContext.Shading
+    public let fillSelection: GraphicsContext.Shading
     
-    public init() {
+    @Binding
+    public var selection: (row: Int, column: Int)?
+    
+    public init(_ selection: Binding<(row: Int, column: Int)?>) {
+        let fillSelection = Color(
+            red: 150 / 255,
+            green: 200 / 255,
+            blue: 255 / 255
+        )
+        
+        let fillNeighbor = Color(
+            red: 200 / 255,
+            green: 230 / 255,
+            blue: 255 / 255
+        )
+        
         self.borderColor = .color(.black)
         self.borderWeight = 2
+        self.fillNeighbor = .color(fillNeighbor)
+        self.fillSelection = .color(fillSelection)
+        self._selection = selection
     }
     
     private func drawBorders(
@@ -55,6 +76,65 @@ public struct SudokuView : View {
         }
     }
     
+    private func fillCells(
+        _ context: GraphicsContext,
+        _ dimensions: CGFloat,
+        _ cellDimensions: CGFloat
+    ) {
+        guard let (row, column) = self.selection else {
+            return
+        }
+        
+        let rowStart = self.getStart(at: row, cellDimensions)
+        let rowEnd = self.getStart(at: row + 1, cellDimensions)
+        let columnStart = self.getStart(at: row, cellDimensions)
+        let columnEnd = self.getStart(at: column + 1, cellDimensions)
+        let blockRow = row - row % 3
+        let blockColumn = column - column % 3
+        let blockRowStart = self.getStart(at: blockRow, cellDimensions)
+        let blockColumnStart = self.getStart(at: blockColumn, cellDimensions)
+        let blockRowEnd = self.getStart(at: blockRow + 3, cellDimensions)
+        let blockColumnEnd = self.getStart(at: blockColumn + 3, cellDimensions)
+        
+        let rowRect = CGRect(
+            x: 0,
+            y: rowStart,
+            width: dimensions,
+            height: rowEnd - rowStart
+        )
+        
+        let columnRect = CGRect(
+            x: columnStart,
+            y: 0,
+            width: columnEnd - columnStart,
+            height: dimensions
+        )
+        
+        let blockRect = CGRect(
+            x: blockColumnStart,
+            y: blockRowStart,
+            width: blockColumnEnd - blockColumnStart,
+            height: blockRowEnd - blockRowStart
+        )
+        
+        let rects = [rowRect, columnRect, blockRect]
+        
+        for rect in rects {
+            let path = Path(rect)
+            context.fill(path, with: self.fillNeighbor)
+        }
+        
+        let rect = CGRect(
+            x: columnStart,
+            y: rowStart,
+            width: columnEnd - columnStart,
+            height: rowEnd - rowStart
+        )
+        
+        let path = Path(rect)
+        context.fill(path, with: self.fillSelection)
+    }
+    
     private func getStart(at index: Int, _ cellDimensions: CGFloat) -> CGFloat {
         var start = self.borderWeight
         
@@ -72,5 +152,5 @@ public struct SudokuView : View {
 
 @available(iOS 15.0.0, *)
 #Preview {
-    SudokuView()
+    SudokuView(.constant((0, 0)))
 }
