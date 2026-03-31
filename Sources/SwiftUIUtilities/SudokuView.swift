@@ -39,6 +39,7 @@ public struct SudokuView<Sudoku> : View where Sudoku : SudokuPuzzle {
     
     public let borderColor: GraphicsContext.Shading
     public let borderWeight: CGFloat
+    public let fillConflict: GraphicsContext.Shading
     public let fillNeighbor: GraphicsContext.Shading
     public let fillSelection: GraphicsContext.Shading
     
@@ -63,8 +64,15 @@ public struct SudokuView<Sudoku> : View where Sudoku : SudokuPuzzle {
             blue: 255 / 255
         )
         
+        let fillConflict = Color(
+            red: 200 / 255,
+            green: 210 / 255,
+            blue: 255 / 255
+        )
+        
         self.borderColor = .color(.black)
         self.borderWeight = 2
+        self.fillConflict = .color(fillConflict)
         self.fillNeighbor = .color(fillNeighbor)
         self.fillSelection = .color(fillSelection)
         self._selection = selection
@@ -96,53 +104,17 @@ public struct SudokuView<Sudoku> : View where Sudoku : SudokuPuzzle {
         }
     }
     
-    private func fillCells(
+    private func fillCell(
         _ context: GraphicsContext,
-        _ dimensions: CGFloat,
-        _ cellDimensions: CGFloat
+        _ cellDimensions: CGFloat,
+        from start: (row: Int, column: Int),
+        to end: (row: Int, column: Int),
+        with color: GraphicsContext.Shading
     ) {
-        guard let (row, column) = self.selection else {
-            return
-        }
-        
-        let rowStart = self.getStart(at: row, cellDimensions)
-        let rowEnd = self.getStart(at: row + 1, cellDimensions)
-        let columnStart = self.getStart(at: column, cellDimensions)
-        let columnEnd = self.getStart(at: column + 1, cellDimensions)
-        let blockRow = row - row % 3
-        let blockColumn = column - column % 3
-        let blockRowStart = self.getStart(at: blockRow, cellDimensions)
-        let blockColumnStart = self.getStart(at: blockColumn, cellDimensions)
-        let blockRowEnd = self.getStart(at: blockRow + 3, cellDimensions)
-        let blockColumnEnd = self.getStart(at: blockColumn + 3, cellDimensions)
-        
-        let rowRect = CGRect(
-            x: 0,
-            y: rowStart,
-            width: dimensions,
-            height: rowEnd - rowStart
-        )
-        
-        let columnRect = CGRect(
-            x: columnStart,
-            y: 0,
-            width: columnEnd - columnStart,
-            height: dimensions
-        )
-        
-        let blockRect = CGRect(
-            x: blockColumnStart,
-            y: blockRowStart,
-            width: blockColumnEnd - blockColumnStart,
-            height: blockRowEnd - blockRowStart
-        )
-        
-        let rects = [rowRect, columnRect, blockRect]
-        
-        for rect in rects {
-            let path = Path(rect)
-            context.fill(path, with: self.fillNeighbor)
-        }
+        let rowStart = self.getStart(at: start.row, cellDimensions)
+        let rowEnd = self.getStart(at: end.row, cellDimensions)
+        let columnStart = self.getStart(at: start.column, cellDimensions)
+        let columnEnd = self.getStart(at: end.column, cellDimensions)
         
         let rect = CGRect(
             x: columnStart,
@@ -152,7 +124,74 @@ public struct SudokuView<Sudoku> : View where Sudoku : SudokuPuzzle {
         )
         
         let path = Path(rect)
-        context.fill(path, with: self.fillSelection)
+        context.fill(path, with: color)
+    }
+    
+    private func fillCells(
+        _ context: GraphicsContext,
+        _ dimensions: CGFloat,
+        _ cellDimensions: CGFloat
+    ) {
+        guard let (row, column) = self.selection else {
+            return
+        }
+        
+        let blockRow = row - row % 3
+        let blockColumn = column - column % 3
+        
+        self.fillCell(
+            context,
+            cellDimensions,
+            from: (row, 0),
+            to: (row + 1, 9),
+            with: self.fillNeighbor
+        )
+        
+        self.fillCell(
+            context,
+            cellDimensions,
+            from: (0, column),
+            to: (9, column + 1),
+            with: self.fillNeighbor
+        )
+        
+        self.fillCell(
+            context,
+            cellDimensions,
+            from: (blockRow, blockColumn),
+            to: (blockRow + 3, blockColumn + 3),
+            with: self.fillNeighbor
+        )
+        
+        if let sudoku = self.sudoku {
+            let value = sudoku[row, column]
+            
+            if value > 0 {
+                for row in 0..<9 {
+                    for column in 0..<9 {
+                        guard sudoku[row, column] == value else {
+                            continue
+                        }
+                        
+                        self.fillCell(
+                            context,
+                            cellDimensions,
+                            from: (row, column),
+                            to: (row + 1, column + 1),
+                            with: self.fillConflict
+                        )
+                    }
+                }
+            }
+        }
+        
+        self.fillCell(
+            context,
+            cellDimensions,
+            from: (row, column),
+            to: (row + 1, column + 1),
+            with: self.fillSelection
+        )
     }
     
     private func getIndex(at position: CGFloat, _ cellDimensions: CGFloat) -> Int {
