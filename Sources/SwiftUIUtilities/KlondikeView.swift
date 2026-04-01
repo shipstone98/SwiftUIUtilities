@@ -23,6 +23,22 @@ public struct KlondikeView : View {
                 let cardDimensions: Dimensions = (width, height)
                 self.drawFoundations(context, size.width, cardDimensions)
                 self.drawTableaux(context, cardDimensions)
+                
+                self.drawCard(
+                    context,
+                    cardDimensions,
+                    x: self.padding,
+                    y: self.padding,
+                    isSelected: self.selection == .stock
+                )
+                
+                self.drawCard(
+                    context,
+                    cardDimensions,
+                    x: 2 * self.padding + width,
+                    y: self.padding,
+                    isSelected: self.selection == .waste
+                )
             }
         }
         .aspectRatio(contentMode: .fit)
@@ -31,16 +47,21 @@ public struct KlondikeView : View {
     public let color: GraphicsContext.Shading
     public let padding: CGFloat
     
-    public init() {
+    @Binding
+    public var selection: Selection?
+    
+    public init(_ selection: Binding<Selection?>) {
         self.color = .color(.blue)
         self.padding = 8.0
+        self._selection = selection
     }
     
     private func drawCard(
         _ context: GraphicsContext,
         _ cardDimensions: Dimensions,
         x: CGFloat,
-        y: CGFloat
+        y: CGFloat,
+        isSelected: Bool
     ) {
         let rect = CGRect(
             x: x,
@@ -52,7 +73,11 @@ public struct KlondikeView : View {
         let path = RoundedRectangle(cornerRadius: 8)
             .path(in: rect)
         
-        context.stroke(path, with: color)
+        if isSelected {
+            context.fill(path, with: self.color)
+        } else {
+            context.stroke(path, with: self.color)
+        }
     }
     
     private func drawFoundations(
@@ -70,7 +95,8 @@ public struct KlondikeView : View {
                 context,
                 cardDimensions,
                 x: width - start,
-                y: self.padding
+                y: self.padding,
+                isSelected: self.selection == .foundation(suit)
             )
         }
     }
@@ -79,11 +105,18 @@ public struct KlondikeView : View {
         _ context: GraphicsContext,
         _ cardDimensions: Dimensions
     ) {
-        let height = self.padding * 2 + cardDimensions.height
+        let height = self.padding + cardDimensions.height * 2
         
         for index in 0..<7 {
             let start = self.getStartTableau(at: index, cardDimensions.width)
-            self.drawCard(context, cardDimensions, x: start, y: height)
+            
+            self.drawCard(
+                context,
+                cardDimensions,
+                x: start,
+                y: height,
+                isSelected: self.selection == .tableau(index)
+            )
         }
     }
     
@@ -107,9 +140,17 @@ public struct KlondikeView : View {
         
         return start
     }
+    
+    @frozen
+    public enum Selection : BitwiseCopyable, Codable, Hashable, Sendable {
+        case stock
+        case waste
+        case foundation(_ suit: CardSuit)
+        case tableau(_ index: Int)
+    }
 }
 
 @available(iOS 15.0, *)
 #Preview {
-    KlondikeView()
+    KlondikeView(.constant(.stock))
 }
