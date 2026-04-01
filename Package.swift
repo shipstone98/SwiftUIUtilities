@@ -8,6 +8,7 @@ let package = Package(
         .library(name: "SwiftUIUtilities", targets: ["SwiftUIUtilities"])
     ],
     dependencies: [
+        .package(name: "Cards", path: "../cards"),
         .package(name: "Chess", path: "../chess"),
         .package(name: "Sudoku", path: "../sudoku")
     ],
@@ -15,6 +16,7 @@ let package = Package(
         .target(
             name: "SwiftUIUtilities",
             dependencies: [
+                .product(name: "Cards", package: "Cards"),
                 .product(name: "Chess", package: "Chess"),
                 .product(name: "Sudoku", package: "Sudoku")
             ]
