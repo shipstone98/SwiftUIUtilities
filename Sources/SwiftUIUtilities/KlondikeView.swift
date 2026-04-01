@@ -21,8 +21,15 @@ public struct KlondikeView : View {
                 let width = (size.width - 8 * self.padding) / 7
                 let height = 3.5 * width / 2.25
                 let cardDimensions: Dimensions = (width, height)
-                self.drawFoundations(context, size.width, cardDimensions)
-                self.drawTableaux(context, cardDimensions)
+                let font = Font.system(size: width * 0.6)
+                self.drawFoundations(context, size.width, cardDimensions, font)
+                self.drawTableaux(context, cardDimensions, font)
+                
+                let stockPoint = self.getTextPoint(
+                    self.padding,
+                    self.padding,
+                    cardDimensions
+                )
                 
                 self.drawCard(
                     context,
@@ -30,15 +37,27 @@ public struct KlondikeView : View {
                     x: self.padding,
                     y: self.padding,
                     isSelected: self.selection == .stock,
+                    font,
+                    at: stockPoint,
                     self.game?.stock.last
+                )
+                
+                let wasteX = 2 * self.padding + width
+                
+                let wastePoint = self.getTextPoint(
+                    wasteX,
+                    self.padding,
+                    cardDimensions
                 )
                 
                 self.drawCard(
                     context,
                     cardDimensions,
-                    x: 2 * self.padding + width,
+                    x: wasteX,
                     y: self.padding,
                     isSelected: self.selection == .waste,
+                    font,
+                    at: wastePoint,
                     self.game?.waste.last
                 )
             }
@@ -80,6 +99,8 @@ public struct KlondikeView : View {
         x: CGFloat,
         y: CGFloat,
         isSelected: Bool,
+        _ font: Font,
+        at point: CGPoint,
         _ card: Card?,
         isHidden: Bool = false
     ) {
@@ -93,11 +114,20 @@ public struct KlondikeView : View {
         let path = RoundedRectangle(cornerRadius: 8)
             .path(in: rect)
         
-        if let _ = card {
-            if isSelected {
-                context.fill(path, with: self.fillSelection)
-            } else {
+        if let card {
+            if isHidden {
                 context.fill(path, with: self.fill)
+            } else {
+                context.fill(
+                    path,
+                    with: isSelected ? self.fillSelection : self.fill
+                )
+                
+                let text = Text("\(card.value.description)\(card.suit.description)")
+                    .font(font)
+                    .foregroundColor(card.suit.isRed ? .red : .black)
+                
+                context.draw(text, at: point)
             }
         } else {
             context.stroke(path, with: self.fill)
@@ -107,7 +137,8 @@ public struct KlondikeView : View {
     private func drawFoundations(
         _ context: GraphicsContext,
         _ width: CGFloat,
-        _ cardDimensions: Dimensions
+        _ cardDimensions: Dimensions,
+        _ font: Font
     ) {
         for suit in CardSuit.allCases {
             let start = self.getStartFoundation(
@@ -115,12 +146,17 @@ public struct KlondikeView : View {
                 cardDimensions.width
             )
             
+            let x = width - start
+            let point = self.getTextPoint(x, self.padding, cardDimensions)
+            
             self.drawCard(
                 context,
                 cardDimensions,
-                x: width - start,
+                x: x,
                 y: self.padding,
                 isSelected: self.selection == .foundation(suit),
+                font,
+                at: point,
                 self.game?.foundations[suit]!.last
             )
         }
@@ -128,7 +164,8 @@ public struct KlondikeView : View {
     
     private func drawTableaux(
         _ context: GraphicsContext,
-        _ cardDimensions: Dimensions
+        _ cardDimensions: Dimensions,
+        _ font: Font
     ) {
         let height = self.padding + cardDimensions.height * 2
         
@@ -146,12 +183,22 @@ public struct KlondikeView : View {
                 isHidden = false
             }
             
+            let x = start
+            
+            let point = self.getTextPoint(
+                x,
+                height,
+                cardDimensions
+            )
+            
             self.drawCard(
                 context,
                 cardDimensions,
-                x: start,
+                x: x,
                 y: height,
                 isSelected: self.selection == .tableau(index),
+                font,
+                at: point,
                 card,
                 isHidden: isHidden
             )
@@ -177,6 +224,17 @@ public struct KlondikeView : View {
         }
         
         return start
+    }
+    
+    private func getTextPoint(
+        _ x: CGFloat,
+        _ y: CGFloat,
+        _ cardDimensions: Dimensions
+    ) -> CGPoint {
+        .init(
+            x: x + cardDimensions.width / 2,
+            y: y + cardDimensions.height / 2
+        )
     }
     
     @frozen
