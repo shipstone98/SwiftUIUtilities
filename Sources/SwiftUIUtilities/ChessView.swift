@@ -7,24 +7,36 @@
 
 import SwiftUI
 
-@available(iOS 15.0.0, *)
+@available(iOS 16.0.0, *)
 public struct ChessView : View {
     public var body: some View {
         GeometryReader {
             geometry in
+            let cellDimensions = geometry.size.width / 8
+            
+            let gesture = GridSpatialTapGesture(getIndex: {
+                self.getIndex(at: $0, cellDimensions)
+            }) {
+                self.selection = ($0, $1)
+            }
+            
             Canvas {
                 context, size in
-                let cellDimensions = size.width / 8
                 self.fillCells(context, cellDimensions)
             }
+            .gesture(gesture)
         }
         .aspectRatio(1, contentMode: .fit)
     }
     
     public let fillDark: GraphicsContext.Shading
     public let fillLight: GraphicsContext.Shading
+    public let fillSelection: GraphicsContext.Shading
     
-    public init() {
+    @Binding
+    public var selection: (row: Int, column: Int)?
+    
+    public init(_ selection: Binding<(row: Int, column: Int)?>) {
         let fillDark = Color(
             red: 150 / 255,
             green: 200 / 255,
@@ -37,8 +49,16 @@ public struct ChessView : View {
             blue: 255 / 255
         )
         
+        let fillSelection = Color(
+            red: 200 / 255,
+            green: 210 / 255,
+            blue: 255 / 255
+        )
+        
         self.fillDark = .color(fillDark)
         self.fillLight = .color(fillLight)
+        self.fillSelection = .color(fillSelection)
+        self._selection = selection
     }
     
     private func fillCell(
@@ -76,6 +96,29 @@ public struct ChessView : View {
                 isDark.toggle()
             }
         }
+        
+        if let (row, column) = self.selection {
+            self.fillCell(
+                context,
+                cellDimensions,
+                from: (row, column),
+                with: self.fillSelection
+            )
+        }
+    }
+    
+    private func getIndex(at position: CGFloat, _ cellDimensions: CGFloat) -> Int {
+        let max = 7
+        
+        for index in 0..<max {
+            let start = self.getStart(at: index + 1, cellDimensions)
+            
+            guard start <= position else {
+                return index
+            }
+        }
+        
+        return max
     }
     
     private func getStart(at index: Int, _ cellDimensions: CGFloat) -> CGFloat {
@@ -89,7 +132,7 @@ public struct ChessView : View {
     }
 }
 
-@available(iOS 15.0.0, *)
+@available(iOS 16.0.0, *)
 #Preview {
-    ChessView()
+    ChessView(.constant((0, 0)))
 }
