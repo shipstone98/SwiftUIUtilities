@@ -10,6 +10,14 @@ import SwiftUI
 
 @available(iOS 15.0, *)
 public struct KlondikeView : View {
+    private typealias ContextCard = (
+        value: Card,
+        isSelected: Bool,
+        isHidden: Bool,
+        point: CGPoint,
+        font: Font
+    )
+    
     private typealias Dimensions = (width: CGFloat, height: CGFloat)
     
     public var body: some View {
@@ -21,33 +29,55 @@ public struct KlondikeView : View {
                 let width = (size.width - 8 * self.padding) / 7
                 let height = 3.5 * width / 2.25
                 let cardDimensions: Dimensions = (width, height)
-                let font = Font.system(size: width * 0.6)
+                let font = Font.system(size: width * 0.5)
                 self.drawFoundations(context, size.width, cardDimensions, font)
                 self.drawTableaux(context, cardDimensions, font)
+                let stockCard: ContextCard?
+                let wasteCard: ContextCard?
+                let wasteX = 2 * self.padding + width
                 
-                let stockPoint = self.getTextPoint(
-                    self.padding,
-                    self.padding,
-                    cardDimensions
-                )
+                if let card = self.game?.stock.last {
+                    let stockPoint = self.getTextPoint(
+                        self.padding,
+                        self.padding,
+                        cardDimensions
+                    )
+                    
+                    stockCard = (
+                        card,
+                        self.selection == .stock,
+                        false,
+                        stockPoint,
+                        font
+                    )
+                } else {
+                    stockCard = nil
+                }
+                
+                if let card = self.game?.waste.last {
+                    let wastePoint = self.getTextPoint(
+                        wasteX,
+                        self.padding,
+                        cardDimensions
+                    )
+                    
+                    wasteCard = (
+                        card,
+                        self.selection == .waste,
+                        false,
+                        wastePoint,
+                        font
+                    )
+                } else {
+                    wasteCard = nil
+                }
                 
                 self.drawCard(
                     context,
                     cardDimensions,
                     x: self.padding,
                     y: self.padding,
-                    isSelected: self.selection == .stock,
-                    font,
-                    at: stockPoint,
-                    self.game?.stock.last
-                )
-                
-                let wasteX = 2 * self.padding + width
-                
-                let wastePoint = self.getTextPoint(
-                    wasteX,
-                    self.padding,
-                    cardDimensions
+                    stockCard
                 )
                 
                 self.drawCard(
@@ -55,10 +85,7 @@ public struct KlondikeView : View {
                     cardDimensions,
                     x: wasteX,
                     y: self.padding,
-                    isSelected: self.selection == .waste,
-                    font,
-                    at: wastePoint,
-                    self.game?.waste.last
+                    wasteCard
                 )
             }
         }
@@ -69,6 +96,7 @@ public struct KlondikeView : View {
     public let fillSelection: GraphicsContext.Shading
     public let game: KlondikeGame?
     public let padding: CGFloat
+    public let outline: GraphicsContext.Shading
     
     @Binding
     public var selection: Selection?
@@ -90,6 +118,7 @@ public struct KlondikeView : View {
         self.fillSelection = .color(fillSelection)
         self.game = game
         self.padding = 8.0
+        self.outline = .color(.blue)
         self._selection = selection
     }
     
@@ -98,11 +127,7 @@ public struct KlondikeView : View {
         _ cardDimensions: Dimensions,
         x: CGFloat,
         y: CGFloat,
-        isSelected: Bool,
-        _ font: Font,
-        at point: CGPoint,
-        _ card: Card?,
-        isHidden: Bool = false
+        _ card: ContextCard? = nil
     ) {
         let rect = CGRect(
             x: x,
@@ -114,7 +139,13 @@ public struct KlondikeView : View {
         let path = RoundedRectangle(cornerRadius: 8)
             .path(in: rect)
         
-        if let card {
+        if let (
+            value,
+            isSelected,
+            isHidden,
+            point,
+            font
+        ) = card {
             if isHidden {
                 context.fill(path, with: self.fill)
             } else {
@@ -123,15 +154,15 @@ public struct KlondikeView : View {
                     with: isSelected ? self.fillSelection : self.fill
                 )
                 
-                let text = Text("\(card.value.description)\(card.suit.description)")
+                let text = Text("\(value.value.description)\(value.suit.description)")
                     .font(font)
-                    .foregroundColor(card.suit.isRed ? .red : .black)
+                    .foregroundColor(value.suit.isRed ? .red : .black)
                 
                 context.draw(text, at: point)
             }
-        } else {
-            context.stroke(path, with: self.fill)
         }
+        
+        context.stroke(path, with: self.outline)
     }
     
     private func drawFoundations(
@@ -140,6 +171,24 @@ public struct KlondikeView : View {
         _ cardDimensions: Dimensions,
         _ font: Font
     ) {
+        guard let game = self.game else {
+            for suit in CardSuit.allCases {
+                let start = self.getStartFoundation(
+                    for: suit,
+                    cardDimensions.width
+                )
+                
+                self.drawCard(
+                    context,
+                    cardDimensions,
+                    x: width - start,
+                    y: self.padding
+                )
+            }
+            
+            return
+        }
+        
         for suit in CardSuit.allCases {
             let start = self.getStartFoundation(
                 for: suit,
@@ -147,17 +196,28 @@ public struct KlondikeView : View {
             )
             
             let x = width - start
-            let point = self.getTextPoint(x, self.padding, cardDimensions)
+            let foundationCard: ContextCard?
+            
+            if let card = game.foundations[suit]!.last {
+                let point = self.getTextPoint(x, self.padding, cardDimensions)
+                
+                foundationCard = (
+                    card,
+                    self.selection == .foundation(suit),
+                    false,
+                    point,
+                    font
+                )
+            } else {
+                foundationCard = nil
+            }
             
             self.drawCard(
                 context,
                 cardDimensions,
                 x: x,
                 y: self.padding,
-                isSelected: self.selection == .foundation(suit),
-                font,
-                at: point,
-                self.game?.foundations[suit]!.last
+                foundationCard
             )
         }
     }
@@ -169,39 +229,68 @@ public struct KlondikeView : View {
     ) {
         let height = self.padding + cardDimensions.height * 2
         
+        guard let game = self.game else {
+            for index in 0..<7 {
+                let start = self.getStartTableau(
+                    at: index,
+                    cardDimensions.width
+                )
+                
+                self.drawCard(
+                    context,
+                    cardDimensions,
+                    x: start,
+                    y: height
+                )
+            }
+            
+            return
+        }
+        
         for index in 0..<7 {
             let start = self.getStartTableau(at: index, cardDimensions.width)
             
-            let card: Card?
-            let isHidden: Bool
-            
-            if let tableauCard = self.game?.tableaux[index].last {
-                card = tableauCard.value
-                isHidden = !tableauCard.isShown
-            } else {
-                card = nil
-                isHidden = false
-            }
-            
+            let tableau = game.tableaux[index]
             let x = start
             
-            let point = self.getTextPoint(
-                x,
-                height,
-                cardDimensions
-            )
-            
-            self.drawCard(
-                context,
-                cardDimensions,
-                x: x,
-                y: height,
-                isSelected: self.selection == .tableau(index),
-                font,
-                at: point,
-                card,
-                isHidden: isHidden
-            )
+            if tableau.isEmpty {
+                self.drawCard(
+                    context,
+                    cardDimensions,
+                    x: x,
+                    y: height
+                )
+            } else {
+                var height = height
+                
+                for tableauCard in game.tableaux[index] {
+                    let tableauCardContext: ContextCard?
+                    
+                    let point = self.getTextPoint(
+                        x,
+                        height,
+                        cardDimensions
+                    )
+                    
+                    tableauCardContext = (
+                        tableauCard.value,
+                        self.selection == .tableau(index) && tableauCard.isShown,
+                        !tableauCard.isShown,
+                        point,
+                        font
+                    )
+                    
+                    self.drawCard(
+                        context,
+                        cardDimensions,
+                        x: x,
+                        y: height,
+                        tableauCardContext
+                    )
+                    
+                    height += self.padding
+                }
+            }
         }
     }
     

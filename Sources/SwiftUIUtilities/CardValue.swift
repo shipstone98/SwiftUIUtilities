@@ -29,7 +29,7 @@ internal extension CardValue {
         case .nine:
             return "9"
         case .ten:
-            return "T"
+            return "10"
         case .jack:
             return "J"
         case .queen:
