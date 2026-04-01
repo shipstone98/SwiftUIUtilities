@@ -5,10 +5,13 @@
 //  Created by Christopher Shipstone on 01/04/2026.
 //
 
+import Chess
 import SwiftUI
 
 @available(iOS 16.0.0, *)
-public struct ChessView : View {
+public struct ChessView<Board> : View where Board : ChessBoard {
+    public let board: Board?
+    
     public var body: some View {
         GeometryReader {
             geometry in
@@ -23,6 +26,7 @@ public struct ChessView : View {
             Canvas {
                 context, size in
                 self.fillCells(context, cellDimensions)
+                self.drawPieces(context, cellDimensions)
             }
             .gesture(gesture)
         }
@@ -36,7 +40,7 @@ public struct ChessView : View {
     @Binding
     public var selection: (row: Int, column: Int)?
     
-    public init(_ selection: Binding<(row: Int, column: Int)?>) {
+    public init(_ board: Board?, _ selection: Binding<(row: Int, column: Int)?>) {
         let fillDark = Color(
             red: 150 / 255,
             green: 200 / 255,
@@ -55,10 +59,33 @@ public struct ChessView : View {
             blue: 255 / 255
         )
         
+        self.board = board
         self.fillDark = .color(fillDark)
         self.fillLight = .color(fillLight)
         self.fillSelection = .color(fillSelection)
         self._selection = selection
+    }
+    
+    private func drawPieces(
+        _ context: GraphicsContext,
+        _ cellDimensions: CGFloat
+    ) {
+        guard let board = self.board else {
+            return
+        }
+        
+        let fontSize = cellDimensions * 0.8
+        let font = Font.system(size: fontSize)
+        
+        for row in 0..<8 {
+            for column in 0..<8 {
+                guard let piece = board[row, column] else {
+                    continue
+                }
+                
+                piece.writePiece(context, cellDimensions, row, column, font)
+            }
+        }
     }
     
     private func fillCell(
@@ -134,5 +161,5 @@ public struct ChessView : View {
 
 @available(iOS 16.0.0, *)
 #Preview {
-    ChessView(.constant((0, 0)))
+    ChessView(ArrayChessBoard(), .constant((0, 0)))
 }

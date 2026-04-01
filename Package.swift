@@ -7,11 +7,17 @@ let package = Package(
     products: [
         .library(name: "SwiftUIUtilities", targets: ["SwiftUIUtilities"])
     ],
-    dependencies: [.package(name: "Sudoku", path: "../sudoku")],
+    dependencies: [
+        .package(name: "Chess", path: "../chess"),
+        .package(name: "Sudoku", path: "../sudoku")
+    ],
     targets: [
         .target(
             name: "SwiftUIUtilities",
-            dependencies: [.product(name: "Sudoku", package: "Sudoku")]
+            dependencies: [
+                .product(name: "Chess", package: "Chess"),
+                .product(name: "Sudoku", package: "Sudoku")
+            ]
         ),
         .testTarget(
             name: "SwiftUIUtilitiesTests",
