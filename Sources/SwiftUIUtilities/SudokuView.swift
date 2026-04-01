@@ -13,21 +13,17 @@ public struct SudokuView<Sudoku> : View where Sudoku : SudokuPuzzle {
     public var body: some View {
         GeometryReader {
             geometry in
-            let gesture = SpatialTapGesture()
-                .onEnded {
-                    action in
-                    let dimensions = geometry.size.width
-                    let cellDimensions = (dimensions - 14 * self.borderWeight) / 9
-                    let location = action.location
-                    let row = self.getIndex(at: location.y, cellDimensions)
-                    let column = self.getIndex(at: location.x, cellDimensions)
-                    self.selection = (row, column)
-                }
+            let dimensions = geometry.size.width
+            let cellDimensions = (dimensions - 14 * self.borderWeight) / 9
+            
+            let gesture = GridSpatialTapGesture(getIndex: {
+                self.getIndex(at: $0, cellDimensions)
+            }) {
+                self.selection = ($0, $1)
+            }
             
             Canvas {
-                context, size in
-                let dimensions = size.width
-                let cellDimensions = (dimensions - 14 * self.borderWeight) / 9
+                context, _ in
                 self.fillCells(context, dimensions, cellDimensions)
                 self.drawBorders(context, dimensions, cellDimensions)
                 self.writeCells(context, cellDimensions)
