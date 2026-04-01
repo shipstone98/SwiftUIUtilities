@@ -93,6 +93,7 @@ public struct KlondikeView : View {
     }
     
     public let fill: GraphicsContext.Shading
+    public let fillHidden: GraphicsContext.Shading
     public let fillSelection: GraphicsContext.Shading
     public let game: KlondikeGame?
     public let padding: CGFloat
@@ -102,7 +103,7 @@ public struct KlondikeView : View {
     public var selection: Selection?
     
     public init(_ game: KlondikeGame?, _ selection: Binding<Selection?>) {
-        let fill = Color(
+        let fillHidden = Color(
             red: 200 / 255,
             green: 230 / 255,
             blue: 255 / 255
@@ -114,7 +115,8 @@ public struct KlondikeView : View {
             blue: 255 / 255
         )
         
-        self.fill = .color(fill)
+        self.fill = .color(.white)
+        self.fillHidden = .color(fillHidden)
         self.fillSelection = .color(fillSelection)
         self.game = game
         self.padding = 8.0
@@ -147,7 +149,7 @@ public struct KlondikeView : View {
             font
         ) = card {
             if isHidden {
-                context.fill(path, with: self.fill)
+                context.fill(path, with: self.fillHidden)
             } else {
                 context.fill(
                     path,
@@ -262,17 +264,16 @@ public struct KlondikeView : View {
                 )
             } else {
                 var height = height
+                let offset = cardDimensions.height / 4
                 
                 for tableauCard in game.tableaux[index] {
-                    let tableauCardContext: ContextCard?
-                    
                     let point = self.getTextPoint(
                         x,
                         height,
                         cardDimensions
                     )
                     
-                    tableauCardContext = (
+                    let tableauCardContext = (
                         tableauCard.value,
                         self.selection == .tableau(index) && tableauCard.isShown,
                         !tableauCard.isShown,
@@ -288,7 +289,7 @@ public struct KlondikeView : View {
                         tableauCardContext
                     )
                     
-                    height += self.padding
+                    height += offset
                 }
             }
         }
