@@ -11,13 +11,13 @@ internal extension CardSuit {
     var description: String {
         switch self {
         case .club:
-            return "♣"
+            return "\u{2663}"
         case .diamond:
-            return "♦"
+            return "\u{2666}"
         case .heart:
-            return "♥"
+            return "\u{2665}"
         case .spade:
-            return "♠"
+            return "\u{2660}"
         }
     }
 }
